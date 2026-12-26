@@ -1,0 +1,22 @@
+{
+  "id": "./index.html",
+  "name": "حاسبة عرض السعر الفوري للورش",
+  "short_name": "حاسبة الورش",
+  "description": "تسعير سريع بالدولار مع معادل الليرة وإدارة المواد والنسخ الاحتياطي",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
