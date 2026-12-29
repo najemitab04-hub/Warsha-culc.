@@ -806,6 +806,7 @@
       if (!name) {
         showToast('أدخل اسم المادة أولاً');
         return;
+
       }
       store.materials.push({ id: 'm_' + Date.now(), name, unit, mode, coverage, price, labor });
       document.getElementById('newMatName').value = '';
