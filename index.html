@@ -608,9 +608,8 @@
       const lbp = fmtLbp(q.grand);
       lines.push('---');
       lines.push(`*الإجمالي: ${fmtUsd(q.grand)}*${lbp ? ` (${lbp})` : ''}`);
-      return lines.join('
-');
-    }
+      return lines.join
+    ('\n');
 
     function renderPreview() {
       const q = computeQuote();
