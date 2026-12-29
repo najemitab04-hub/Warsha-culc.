@@ -547,4 +547,207 @@
       const lbp = fmtLbp(q.grand);
       document.getElementById('liveSummary').innerHTML =
         '<div class="summary-box">' +
+        '<div class="summary-line"><span>إجمالي البنود</span><span>' + fmtUsd(q.itemsTotal) + '</span></div>' +
+        (q.supplies ? '<div class="summary-line"><span>مستلزمات التركيب</span><span>' + fmtUsd(q.supplies) + '</span></div>' : '') +
+        (q.led ? '<div class="summary-line"><span>بروفايل LED</span><span>' + fmtUsd(q.led) + '</span></div>' : '') +
+        (q.visual ? '<div class="summary-line"><span>تصور الديكور (PDF)</span><span>' + fmtUsd(q.visual) + '</span></div>' : '') +
+        '<div class="summary-line summary-total"><span>الإجمالي النهائي</span><span>' + fmtUsd(q.grand) + (lbp ? ' ≈ ' + lbp : '') + '</span></div>' +
+        '</div>';
+    }
+
+    function buildQuoteText() {
+      const q = computeQuote();
+      const cName = document.getElementById('customerName').value.trim() || 'زبون كريم';
+      const execDays = document.getElementById('execDays').value || '3';
+      const validDays = document.getElementById('validDays').value || '7';
+      const lines = [
+        '*عرض سعر - ' + store.settings.workshopName + '*',
+        'الزبون: ' + cName,
+        'مدة التنفيذ: ' + execDays + ' أيام | صلاحية العرض: ' + validDays + ' أيام',
+        '---'
+      ];
+      draftItems.forEach(function (it, i) {
+        lines.push((i + 1) + ') ' + it.name + ' (' + it.width + '×' + it.height + 'م) - ' + it.qty + ' ' + it.unit + ': ' + fmtUsd(it.total));
+      });
+      if (q.supplies) lines.push('مستلزمات التركيب: ' + fmtUsd(q.supplies));
+      if (q.led) lines.push('بروفايل LED مخفي: ' + fmtUsd(q.led));
+      if (q.visual) lines.push('تصور الديكور قبل التنفيذ (PDF): ' + fmtUsd(q.visual));
+      const lbp = fmtLbp(q.grand);
+      lines.push('---');
+      lines.push('*الإجمالي: ' + fmtUsd(q.grand) + '*' + (lbp ? ' (' + lbp + ')' : ''));
+      return lines.join('\n');
+    }
+
+    function renderPreview() {
+      const q = computeQuote();
+      const cName = document.getElementById('customerName').value.trim() || 'زبون كريم';
+      const execDays = document.getElementById('execDays').value || '3';
+      const validDays = document.getElementById('validDays').value || '7';
+      const lbp = fmtLbp(q.grand);
+      document.getElementById('previewContent').innerHTML =
+        '<h2 style="margin-bottom:4px;">' + store.settings.workshopName + '</h2>' +
+        '<div class="muted">الزبون: ' + cName + ' | مدة التنفيذ: ' + execDays + ' أيام | صلاحية العرض: ' + validDays + ' أيام</div>' +
+        '<hr style="border:none;border-top:1px solid var(--line);margin:10px 0;">' +
+        (draftItems.length ? draftItems.map(function (it, i) {
+          return '<div style="padding:6px 0;border-bottom:1px solid var(--line);">' +
+            '<strong>' + (i + 1) + '. ' + it.name + '</strong> — ' + it.width + 'م × ' + it.height + 'م (' + it.qty + ' ' + it.unit + ')' +
+            '<div class="muted">المواد: ' + fmtUsd(it.matCost) + ' | التركيب: ' + fmtUsd(it.laborCost) + ' | المجموع: ' + fmtUsd(it.total) + '</div>' +
+            '</div>';
+        }).join('') : '<div class="muted">لا توجد بنود مضافة بعد.</div>') +
+        '<div class="summary-box" style="margin-top:12px;">' +
+        (q.supplies ? '<div class="summary-line"><span>مستلزمات التركيب</span><span>' + fmtUsd(q.supplies) + '</span></div>' : '') +
+        (q.led ? '<div class="summary-line"><span>بروفايل LED مخفي</span><span>' + fmtUsd(q.led) + '</span></div>' : '') +
+        (q.visual ? '<div class="summary-line"><span>تصور الديكور (PDF)</span><span>' + fmtUsd(q.visual) + '</span></div>' : '') +
+        '<div class="summary-line summary-total"><span>الإجمالي النهائي</span><span>' + fmtUsd(q.grand) + (lbp ? ' ≈ ' + lbp : '') + '</span></div>' +
+        '</div>';
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('historyList');
+      if (!store.history.length) {
+        box.className = 'muted';
+        box.textContent = 'لا توجد عروض محفوظة حتى الآن.';
+        return;
+      }
+      box.className = '';
+      box.innerHTML = store.history.map(function (h, idx) {
+        return '<div class="item-box"><div class="item-head"><div>' +
+          '<strong>' + h.customer + '</strong>' +
+          '<div class="muted">' + h.date + ' | ' + h.itemsCount + ' بنود</div>' +
+          '<div><strong>' + fmtUsd(h.total) + '</strong></div>' +
+          '</div><button type="button" class="btn btn-danger" data-del-hist="' + idx + '">حذف</button></div></div>';
+      }).join('');
+      box.querySelectorAll('[data-del-hist]').forEach(function (b) {
+        b.onclick = function () {
+          store.history.splice(Number(b.dataset.delHist), 1);
+          saveStore();
+          renderHistory();
+        };
+      });
+    }
+
+    function renderSettings() {
+      document.getElementById('setWorkshopName').value = store.settings.workshopName;
+      document.getElementById('setWorkshopPhone').value = store.settings.workshopPhone;
+      document.getElementById('setWaste').value = store.settings.wastePct;
+      document.getElementById('setLbpRate').value = store.settings.lbpRate;
+      document.getElementById('setSuppliesPerM2').value = store.settings.suppliesPerM2;
+      document.getElementById('setLedPerMeter').value = store.settings.ledPerMeter;
+      document.getElementById('setVisualPrice').value = store.settings.visualPrice;
+
+      const ed = document.getElementById('materialsEditor');
+      ed.innerHTML = store.materials.map(function (m, i) {
+        return '<div class="item-box" data-mat-idx="' + i + '">' +
+          '<div class="item-head" style="margin-bottom:6px;">' +
+          '<strong>' + m.name + ' (' + m.unit + ')</strong>' +
+          '<button type="button" class="btn btn-danger" data-del-mat="' + i + '">حذف</button>' +
+          '</div><div class="grid">' +
+          '<div><label>سعر المادة ($)</label><input type="number" step="0.5" min="0" data-mat-price="' + i + '" value="' + m.price + '"></div>' +
+          '<div><label>أجرة التركيب / م² ($)</label><input type="number" step="0.5" min="0" data-mat-labor="' + i + '" value="' + m.labor + '"></div>' +
+          '</div></div>';
+      }).join('');
+
+      ed.querySelectorAll('[data-del-mat]').forEach(function (b) {
+        b.onclick = function () {
+          if (store.materials.length <= 1) {
+            showToast('يجب إبقاء مادة واحدة على الأقل');
+            return;
+          }
+          store.materials.splice(Number(b.dataset.delMat), 1);
+          saveStore();
+          renderMaterialSelect();
+          renderSettings();
+          showToast('تم حذف المادة');
+        };
+      });
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(function (p) {
+        p.classList.toggle('active', p.id === 'tab-' + tabName);
+      });
+      document.querySelectorAll('nav.bottom-nav button').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      if (tabName === 'preview') renderPreview();
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'settings') renderSettings();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function saveCurrentQuote() {
+      if (!draftItems.length) {
+        showToast('أضف بنداً واحداً على الأقل أولاً');
+        return false;
+      }
+      const q = computeQuote();
+      store.history.unshift({
+        customer: document.getElementById('customerName').value.trim() || 'زبون كريم',
+        date: new Date().toLocaleDateString('ar-LB'),
+        itemsCount: draftItems.length,
+        total: q.grand
+      });
+      saveStore();
+      return true;
+    }
+
+    function buildBackupObject() {
+      const includeHistory = document.getElementById('includeHistoryBackup').checked;
+      return {
+        settings: store.settings,
+        materials: store.materials,
+        history: includeHistory ? store.history : []
+      };
+    }
+
+    function applyBackupText(raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.settings || !Array.isArray(parsed.materials) || !parsed.materials.length) {
+          showToast('صيغة النسخة الاحتياطية غير صالحة');
+          return;
+        }
+        store.settings = Object.assign({}, DEFAULT_STATE.settings, parsed.settings);
+        store.materials = parsed.materials;
+        if (Array.isArray(parsed.history) && parsed.history.length) {
+          store.history = parsed.history;
+        }
+        saveStore();
+        renderMaterialSelect();
+        renderSettings();
+        renderHistory();
+        showToast('تم استيراد النسخة الاحتياطية بنجاح');
+      } catch (e) {
+        showToast('تعذّر قراءة نص النسخة الاحتياطية');
+      }
+    }
+
+    document.querySelectorAll('nav.bottom-nav button').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
+    });
+
+    document.getElementById('addItemBtn').addEventListener('click', function () {
+      const matId = document.getElementById('materialSelect').value;
+      const mat = store.materials.find(function (m) { return m.id === matId; });
+      const width = Number(document.getElementById('itemWidth').value || 0);
+      const height = Number(document.getElementById('itemHeight').value || 0);
+      const note = document.getElementById('itemNote').value.trim();
+      if (!mat || width <= 0 || height <= 0) {
+        showToast('أدخل عرضاً وارتفاعاً أكبر من صفر');
+        return;
+      }
+      const res = calcItem(mat, width, height);
+      draftItems.push(Object.assign({ name: mat.name, unit: mat.unit, width: width, height: height, note: note }, res));
+      document.getElementById('itemNote').value = '';
+      renderItems();
+      showToast('تمت إضافة البند');
+    });
+
+    ['optSupplies', 'optLed', 'optVisualPdf'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', renderItems);
+    });
+
+    document.getElementById('goPreviewBtn').addEventListener('click', function () { switchTab('preview'); });
+    document.getElementById('backEditBtn').addEventListener('click', function () { switchTab('new'); });
+
 
